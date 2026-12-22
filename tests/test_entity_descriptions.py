@@ -10,6 +10,7 @@ from unittest.mock import Mock
 from custom_components.homeconnect_ws import entity_descriptions
 from custom_components.homeconnect_ws.entity_descriptions import (
     HCBinarySensorEntityDescription,
+    HCButtonEntityDescription,
     HCEventEntityDescription,
     HCLightEntityDescription,
     HCSelectEntityDescription,
@@ -327,6 +328,34 @@ async def test_event_description(
             },
         )
     ]
+
+
+OVEN_ALARM = DeviceDescription(
+    event=[
+        EntityDescription(uid=0x6001, name="Cooking.Oven.Event.Cavity.001.AlarmClockElapsed"),
+    ]
+)
+
+
+async def test_oven_alarm_clock(mock_homeconnect_appliance: MockApplianceType) -> None:
+    """Test an oven with a cavity alarm clock gets its entities."""
+    entity = "Cooking.Oven.Event.Cavity.001.AlarmClockElapsed"
+    appliance = await mock_homeconnect_appliance(description=OVEN_ALARM)
+
+    entities = entity_descriptions.get_available_entities(appliance)
+
+    assert entities["acknowledge_button"] == [
+        HCButtonEntityDescription(
+            key="button_acknowledge_alarm_001",
+            translation_key="button_oven_acknowledge_alarm",
+            translation_placeholders={"group_name": ""},
+            entity=entity,
+        )
+    ]
+    assert "binary_sensor_oven_alarm_clock_elapsed_001" in [
+        d.key for d in entities["binary_sensor"]
+    ]
+    assert [d.key for d in entities["event"]] == ["event_oven_cavity_001"]
 
 
 TRANSLATION_DOMAINS = {
